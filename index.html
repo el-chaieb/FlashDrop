@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>FlashDrop — Fast Delivery</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--or:#E8620A;--or2:#ff7a22;--dk:#0F0F0F;--cd:#181818;--c2:#222;--of:#F8F6F2;--mu:#888;--br:#2a2a2a;--gn:#22c55e;--rd:#ef4444;--bl:#3b82f6;--yw:#f59e0b;--pu:#8b5cf6}
+body{background:var(--dk);color:var(--of);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+button{cursor:pointer;font-family:inherit}input,textarea,select{font-family:inherit}
+.nav{position:fixed;top:0;left:0;right:0;z-index:999;background:rgba(15,15,15,.97);backdrop-filter:blur(12px);border-bottom:1px solid var(--br);padding:.8rem 2rem;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:1.35rem;font-weight:800;background:none;border:none;color:var(--of);cursor:pointer;letter-spacing:-.02em}.logo span{color:var(--or)}
+.nav-links{display:flex;align-items:center;gap:1.1rem}
+.nl{font-size:.82rem;color:rgba(248,246,242,.5);background:none;border:none;padding:.3rem 0;cursor:pointer;transition:color .2s}.nl:hover,.nl.act{color:var(--of)}.nl.adm{color:var(--or)}.nl.drv{color:var(--gn)}
+.cart-btn{background:var(--c2);border:1px solid var(--br);color:var(--of);padding:.42rem .85rem;border-radius:8px;font-size:.82rem;display:flex;align-items:center;gap:.4rem;transition:border-color .2s}.cart-btn:hover{border-color:var(--or)}
+.cart-count{background:var(--or);color:#fff;border-radius:50%;width:17px;height:17px;font-size:.6rem;display:flex;align-items:center;justify-content:center;font-weight:700}
+.notif-btn{position:relative;background:var(--c2);border:1px solid var(--br);color:var(--of);padding:.42rem .7rem;border-radius:8px;font-size:.9rem}.notif-badge{position:absolute;top:-5px;right:-5px;background:var(--rd);color:#fff;border-radius:50%;width:16px;height:16px;font-size:.58rem;display:flex;align-items:center;justify-content:center;font-weight:700}
+.logout-btn{background:none;border:1px solid var(--br);color:var(--mu);padding:.32rem .65rem;border-radius:6px;font-size:.75rem;transition:all .2s}.logout-btn:hover{border-color:var(--rd);color:var(--rd)}
+.page{padding-top:64px;min-height:100vh}
+.cont{max-width:1100px;margin:0 auto;padding:2rem 1.5rem}
+.btn{padding:.62rem 1.3rem;border-radius:8px;font-size:.87rem;font-weight:500;border:none;transition:all .2s;display:inline-flex;align-items:center;gap:.4rem;cursor:pointer}
+.btn-p{background:var(--or);color:#fff}.btn-p:hover{background:var(--or2)}
+.btn-g{background:transparent;color:var(--of);border:1px solid var(--br)}.btn-g:hover{border-color:var(--or);color:var(--or)}
+.btn-r{background:var(--rd);color:#fff}.btn-r:hover{opacity:.85}
+.btn-gr{background:var(--gn);color:#fff}.btn-gr:hover{opacity:.85}
+.btn-sm{padding:.38rem .8rem;font-size:.78rem}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.card{background:var(--cd);border:1px solid var(--br);border-radius:12px;overflow:hidden}.cb{padding:1.2rem}
+.fg{margin-bottom:.9rem}.fg label{display:block;font-size:.78rem;color:var(--mu);margin-bottom:.35rem;text-transform:uppercase;letter-spacing:.05em}
+.fc{width:100%;background:var(--c2);border:1px solid var(--br);color:var(--of);padding:.62rem .88rem;border-radius:8px;font-size:.88rem;transition:border-color .2s;outline:none}.fc:focus{border-color:var(--or)}
+textarea.fc{resize:vertical;min-height:75px}select.fc option{background:var(--c2)}
+.sb{font-size:.7rem;font-weight:600;padding:.28rem .65rem;border-radius:6px;text-transform:uppercase;letter-spacing:.04em}
+.s-pending{background:rgba(245,158,11,.15);color:var(--yw)}.s-confirmed{background:rgba(59,130,246,.15);color:var(--bl)}.s-preparing{background:rgba(232,98,10,.15);color:var(--or)}.s-on_the_way{background:rgba(139,92,246,.15);color:var(--pu)}.s-delivered{background:rgba(34,197,94,.15);color:var(--gn)}.s-cancelled{background:rgba(239,68,68,.15);color:var(--rd)}
+.toast-wrap{position:fixed;top:72px;right:1rem;z-index:3000;display:flex;flex-direction:column;gap:.5rem}
+.toast{background:var(--c2);border:1px solid var(--br);border-radius:10px;padding:.7rem 1rem;font-size:.83rem;min-width:250px;max-width:330px;animation:sIn .3s ease;display:flex;align-items:center;gap:.5rem}
+.t-success{border-color:var(--gn);color:var(--gn)}.t-error{border-color:var(--rd);color:var(--rd)}.t-info{border-color:var(--or);color:var(--or)}
+@keyframes sIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.hero{min-height:calc(100vh - 64px);display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:3rem;padding:3.5rem 2rem;max-width:1200px;margin:0 auto}
+.hero h1{font-size:clamp(2.5rem,5vw,4rem);font-weight:800;line-height:1.05;letter-spacing:-.03em;margin-bottom:1.1rem}.hero h1 span{color:var(--or)}
+.hero-badge{display:inline-flex;align-items:center;gap:.4rem;background:rgba(232,98,10,.12);border:1px solid rgba(232,98,10,.25);color:var(--or);font-size:.72rem;font-weight:500;padding:.33rem .78rem;border-radius:20px;margin-bottom:1.2rem;letter-spacing:.04em}
+.hero-sub{font-size:.96rem;color:rgba(248,246,242,.5);line-height:1.75;max-width:400px;margin-bottom:1.8rem}
+.hero-acts{display:flex;gap:.7rem;flex-wrap:wrap}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--br);border-bottom:1px solid var(--br)}
+.stat{padding:1.8rem 1rem;text-align:center;border-right:1px solid var(--br)}.stat:last-child{border-right:none}
+.stat-n{font-size:1.9rem;font-weight:800;color:var(--or);line-height:1}.stat-l{font-size:.68rem;color:var(--mu);margin-top:.3rem;text-transform:uppercase;letter-spacing:.06em}
+.search-wrap{background:var(--c2);border:1px solid var(--br);border-radius:10px;display:flex;align-items:center;gap:.5rem;padding:.5rem .9rem;margin-bottom:1.5rem;transition:border-color .2s}.search-wrap:focus-within{border-color:var(--or)}.search-wrap input{background:none;border:none;color:var(--of);font-size:.9rem;flex:1;outline:none}
+.cat-btns{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.5rem}
+.prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.9rem}
+.prod-card{background:var(--cd);border:1px solid var(--br);border-radius:12px;overflow:hidden;transition:border-color .2s;position:relative}.prod-card:hover{border-color:rgba(232,98,10,.35)}
+.prod-img{width:100%;height:120px;display:flex;align-items:center;justify-content:center;font-size:2.8rem;background:linear-gradient(135deg,var(--c2),#1a1a1a)}
+.prod-info{padding:.9rem}.prod-name{font-size:.88rem;font-weight:600;margin-bottom:.25rem}
+.prod-desc{font-size:.73rem;color:var(--mu);line-height:1.45;margin-bottom:.5rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.prod-stock{font-size:.65rem;color:var(--mu);margin-bottom:.5rem}.prod-stock.low{color:var(--yw)}.prod-stock.out{color:var(--rd)}
+.prod-foot{display:flex;align-items:center;justify-content:space-between}.prod-price{font-size:.98rem;font-weight:700;color:var(--or)}
+.add-btn{background:var(--or);color:#fff;border:none;border-radius:7px;width:28px;height:28px;font-size:1rem;display:flex;align-items:center;justify-content:center;transition:background .2s}.add-btn:hover{background:var(--or2)}
+.fav-btn{position:absolute;top:.6rem;right:.6rem;background:rgba(0,0,0,.4);border:none;border-radius:50%;width:26px;height:26px;font-size:.8rem;display:flex;align-items:center;justify-content:center}
+.out-stock-overlay{position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;color:var(--rd)}
+.cart-ov{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;display:flex;justify-content:flex-end}
+.cart-dr{width:370px;background:var(--cd);height:100%;overflow-y:auto;padding:1.4rem;display:flex;flex-direction:column;gap:.9rem}
+.cart-hd{display:flex;justify-content:space-between;align-items:center}.cart-hd h2{font-size:1.05rem;font-weight:700}
+.close-btn{background:none;border:none;color:var(--mu);font-size:1.2rem}.close-btn:hover{color:var(--of)}
+.cart-item{display:flex;align-items:center;gap:.75rem;padding:.75rem 0;border-bottom:1px solid var(--br)}
+.ci-ico{font-size:1.4rem;width:38px;text-align:center}.ci-info{flex:1}.ci-name{font-size:.85rem;font-weight:500;margin-bottom:.18rem}.ci-price{font-size:.78rem;color:var(--or)}
+.qty-ctrl{display:flex;align-items:center;gap:.35rem}.qb{background:var(--c2);border:1px solid var(--br);color:var(--of);width:24px;height:24px;border-radius:5px;font-size:.85rem;display:flex;align-items:center;justify-content:center}.qb:hover{background:var(--br)}.qn{font-size:.82rem;font-weight:600;min-width:18px;text-align:center}
+.promo-row{display:flex;gap:.5rem}.promo-row input{flex:1}.promo-result{font-size:.8rem;margin-top:.3rem;padding:.4rem .7rem;border-radius:6px}
+.promo-ok{background:rgba(34,197,94,.1);color:var(--gn);border:1px solid rgba(34,197,94,.3)}.promo-err{background:rgba(239,68,68,.1);color:var(--rd);border:1px solid rgba(239,68,68,.3)}
+.cart-row{display:flex;justify-content:space-between;margin-bottom:.45rem;font-size:.88rem}.cart-row.big{font-size:1.02rem;font-weight:700;color:var(--or)}.cart-row.green{color:var(--gn)}
+.modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1100;display:flex;align-items:center;justify-content:center;padding:1rem}
+.modal{background:var(--cd);border:1px solid var(--br);border-radius:14px;padding:1.7rem;width:100%;max-width:460px;max-height:90vh;overflow-y:auto}
+.modal h3{font-size:1.05rem;font-weight:700;margin-bottom:1.1rem}
+.ord-card{background:var(--cd);border:1px solid var(--br);border-radius:12px;padding:1.1rem;cursor:pointer;transition:border-color .2s;margin-bottom:.9rem}.ord-card:hover{border-color:rgba(232,98,10,.3)}
+.steps{display:flex;align-items:center;margin:1.3rem 0}.step-item{display:flex;flex-direction:column;align-items:center;flex:1}
+.step-c{width:30px;height:30px;border-radius:50%;border:2px solid var(--br);display:flex;align-items:center;justify-content:center;font-size:.75rem;background:var(--cd);position:relative;z-index:1}
+.step-c.done{background:var(--or);border-color:var(--or);color:#fff}.step-c.active{border-color:var(--or);color:var(--or);box-shadow:0 0 10px rgba(232,98,10,.3)}
+.step-l{font-size:.6rem;color:var(--mu);margin-top:.35rem;text-align:center}.step-line{flex:1;height:2px;background:var(--br);margin-top:-13px}.step-line.done{background:var(--or)}
+.map-container{width:100%;height:280px;border-radius:12px;border:1px solid var(--br);z-index:1}.leaflet-container{border-radius:12px}
+.notif-panel{position:absolute;top:52px;right:0;background:var(--cd);border:1px solid var(--br);border-radius:12px;width:300px;max-height:380px;overflow-y:auto;z-index:1000;box-shadow:0 8px 32px rgba(0,0,0,.4)}
+.notif-item{padding:.75rem 1rem;border-bottom:1px solid var(--br);font-size:.82rem;transition:background .2s}.notif-item:hover{background:rgba(255,255,255,.03)}.notif-item.unread{border-left:3px solid var(--or)}.notif-time{font-size:.7rem;color:var(--mu);margin-top:.2rem}
+.adm-layout{display:grid;grid-template-columns:210px 1fr;min-height:calc(100vh - 64px)}
+.adm-sidebar{background:var(--cd);border-right:1px solid var(--br);padding:1.3rem 0}
+.sl{display:flex;align-items:center;gap:.6rem;padding:.65rem 1.2rem;font-size:.83rem;color:rgba(248,246,242,.5);background:none;border:none;width:100%;cursor:pointer;text-align:left;border-left:3px solid transparent;transition:all .2s}.sl:hover{color:var(--of);background:rgba(255,255,255,.03)}.sl.act{color:var(--or);background:rgba(232,98,10,.06);border-left-color:var(--or)}
+.adm-cont{padding:1.8rem;overflow-y:auto}.adm-title{font-size:1.3rem;font-weight:700;margin-bottom:1.4rem}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.9rem;margin-bottom:1.8rem}
+.stat-card{background:var(--cd);border:1px solid var(--br);border-radius:12px;padding:1.1rem}.sc-n{font-size:1.7rem;font-weight:800;color:var(--or);margin-bottom:.18rem}.sc-l{font-size:.75rem;color:var(--mu)}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.83rem}
+th{text-align:left;padding:.72rem .95rem;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);border-bottom:1px solid var(--br);font-weight:600}
+td{padding:.72rem .95rem;border-bottom:1px solid rgba(42,42,42,.6);vertical-align:middle}tr:hover td{background:rgba(255,255,255,.02)}.td-acts{display:flex;gap:.35rem;flex-wrap:wrap}
+.stag{font-size:.68rem;text-transform:uppercase;letter-spacing:.12em;color:var(--or);margin-bottom:.5rem}
+.stitle{font-size:clamp(1.5rem,3vw,2.2rem);font-weight:800;letter-spacing:-.02em;margin-bottom:1.8rem}
+.empty{text-align:center;padding:2.5rem;color:var(--mu)}.empty .ico{font-size:2.5rem;margin-bottom:.8rem}
+.loading{display:flex;align-items:center;justify-content:center;padding:2.5rem;color:var(--mu);font-size:.88rem}
+.spinner{width:22px;height:22px;border:2px solid var(--br);border-top-color:var(--or);border-radius:50%;animation:spin .7s linear infinite;margin-right:.6rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+.divider{border:none;border-top:1px solid var(--br);margin:1.2rem 0}
+.back-btn{background:none;border:none;color:var(--mu);font-size:.83rem;display:flex;align-items:center;gap:.3rem;margin-bottom:1.1rem;transition:color .2s;cursor:pointer}.back-btn:hover{color:var(--of)}
+.stars{display:flex;gap:.18rem}.star{font-size:1.3rem;cursor:pointer;color:var(--br);transition:color .15s}.star.on{color:var(--yw)}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:.9rem;margin-bottom:.9rem}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
+.sel-sm{background:var(--c2);border:1px solid var(--br);color:var(--of);padding:.32rem .55rem;border-radius:6px;font-size:.76rem;cursor:pointer}
+.pts-badge{background:rgba(232,98,10,.15);border:1px solid rgba(232,98,10,.3);color:var(--or);font-size:.75rem;padding:.25rem .6rem;border-radius:6px;font-weight:600}
+.wa-btn{background:#25D366;color:#fff;padding:.5rem 1rem;border-radius:8px;font-size:.82rem;font-weight:600;border:none;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:.4rem}
+.eta-badge{background:rgba(139,92,246,.15);border:1px solid rgba(139,92,246,.3);color:var(--pu);font-size:.75rem;padding:.25rem .6rem;border-radius:6px;font-weight:600}
+.ann-bar{position:fixed;top:0;left:0;right:0;z-index:1000;padding:.42rem 1.5rem;text-align:center;font-size:.8rem;font-weight:500}
+@media(max-width:768px){
+  .hero{grid-template-columns:1fr;padding:2rem 1rem}.phone-wrap{display:none}
+  .stats-row{grid-template-columns:1fr 1fr}.adm-layout{grid-template-columns:1fr}
+  .adm-sidebar{display:flex;flex-wrap:wrap;padding:.4rem}.stats-grid{grid-template-columns:1fr 1fr}
+  .info-grid,.two-col{grid-template-columns:1fr}.nav-links .nl:not(.cart-btn):not(.notif-btn){display:none}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useContext,createContext,useCallback,useRef} = React;
+
+// ── CONFIG ─────────────────────────────────────────────────────
+// Relative path: works when this folder is served by Apache (e.g. XAMPP: http://localhost/flashdrop/)
+const API = 'backend/api';
+const ICONS = {1:'🍔',2:'📦',3:'🛒',4:'💊'};
+const STEPS = ['pending','confirmed','preparing','on_the_way','delivered'];
+const LABELS = {pending:'Pending',confirmed:'Confirmed',preparing:'Preparing',on_the_way:'On the way',delivered:'Delivered',cancelled:'Cancelled'};
+
+// ── API HELPER ──────────────────────────────────────────────────
+async function api(endpoint, opts={}) {
+  const token = localStorage.getItem('fd_token');
+  const headers = {'Content-Type': 'application/json'};
+  if (token) {
+    headers['X-Auth-Token'] = token;
+  }
+  const fetchOpts = { method: opts.method || 'GET', headers };
+  if (opts.body) fetchOpts.body = opts.body;
+  try {
+    const r = await fetch(`${API}/${endpoint}`, fetchOpts);
+    const text = await r.text();
+    let d;
+    try {
+      const start = text.search(/[\[\{]/);
+      const clean = start >= 0 ? text.slice(start) : text;
+      d = JSON.parse(clean);
+    } catch(e) {
+      throw new Error('Server error: ' + text.slice(0, 100));
+    }
+    if (!r.ok) throw new Error(d.error || 'Request failed');
+    return d;
+  } catch(e) {
+    if (e.message.includes('Failed to fetch') || e.message.includes('NetworkError')) {
+      throw new Error('Cannot reach the server. Make sure Apache and MySQL are running and open the site through http://localhost/ (not by double-clicking the file).');
+    }
+    throw e;
+  }
+}
+
+// ── CONTEXTS ────────────────────────────────────────────────────
+const ToastCtx = createContext(null);
+function ToastProvider({children}) {
+  const [toasts,setToasts] = useState([]);
+  const toast = useCallback((msg,type='info') => {
+    const id = Date.now();
+    setToasts(t=>[...t,{id,msg,type}]);
+    setTimeout(()=>setToasts(t=>t.filter(x=>x.id!==id)),4000);
+  },[]);
+  return <ToastCtx.Provider value={toast}>
+    {children}
+    <div className="toast-wrap">
+      {toasts.map(t=><div key={t.id} className={`toast t-${t.type}`}>
+        {t.type==='success'?'✓':t.type==='error'?'✕':'⚡'} {t.msg}
+      </div>)}
+    </div>
+  </ToastCtx.Provider>;
+}
+
+const AuthCtx = createContext(null);
+function AuthProvider({children}) {
+  const [user,setUser] = useState(null);
+  const [loading,setLoading] = useState(true);
+  const toast = useContext(ToastCtx);
+
+  useEffect(()=>{
+    const token = localStorage.getItem('fd_token');
+    if (!token) { setLoading(false); return; }
+    api('auth.php?action=me').then(setUser).catch(()=>{ localStorage.removeItem('fd_token'); setUser(null); }).finally(()=>setLoading(false));
+  },[]);
+
+  const login = async(email,password) => {
+    const d = await api('auth.php?action=login',{method:'POST',body:JSON.stringify({email,password})},[]);
+    localStorage.setItem('fd_token', d.token);
+    setUser(d.user);
+    toast('Welcome back, '+d.user.name+'!','success');
+    return d.user;
+  };
+  const register = async(b) => {
+    await api('auth.php?action=register',{method:'POST',body:JSON.stringify(b)});
+    toast('Account created! You can now log in.','success');
+  };
+  const logout = async() => {
+    await api('auth.php?action=logout',{method:'POST'}).catch(()=>{});
+    localStorage.removeItem('fd_token');
+    setUser(null);
+    toast('Logged out.','info');
+  };
+
+  return <AuthCtx.Provider value={{user,loading,login,register,logout,setUser}}>
+    {!loading && children}
+  </AuthCtx.Provider>;
+}
+
+const CartCtx = createContext(null);
+function CartProvider({children}) {
+  const [items,setItems] = useState([]);
+  const add = p => setItems(prev=>{const ex=prev.find(i=>i.id===p.id);return ex?prev.map(i=>i.id===p.id?{...i,qty:i.qty+1}:i):[...prev,{...p,qty:1}];});
+  const remove = id => setItems(p=>p.filter(i=>i.id!==id));
+  const update = (id,qty) => { if(qty<1)return remove(id); setItems(p=>p.map(i=>i.id===id?{...i,qty}:i)); };
+  const clear = () => setItems([]);
+  const total = items.reduce((s,i)=>s+i.price*i.qty,0);
+  const count = items.reduce((s,i)=>s+i.qty,0);
+  return <CartCtx.Provider value={{items,add,remove,update,clear,total,count}}>{children}</CartCtx.Provider>;
+}
+
+// ── COMPONENTS ──────────────────────────────────────────────────
+function SBadge({status}) {
+  return <span className={`sb s-${status}`}>{LABELS[status]||status}</span>;
+}
+
+function OSteps({status}) {
+  if(status==='cancelled') return <div style={{textAlign:'center',padding:'1rem',color:'var(--rd)',fontWeight:600}}>❌ Order Cancelled</div>;
+  const cur = STEPS.indexOf(status);
+  return <div className="steps">
+    {STEPS.map((s,i)=><React.Fragment key={s}>
+      <div className="step-item">
+        <div className={`step-c ${i<cur?'done':i===cur?'active':''}`}>{i<cur?'✓':i+1}</div>
+        <div className="step-l">{LABELS[s]}</div>
+      </div>
+      {i<STEPS.length-1&&<div className={`step-line ${i<cur?'done':''}`}/>}
+    </React.Fragment>)}
+  </div>;
+}
+
+function MapView({lat,lng,driverLat,driverLng}) {
+  const ref = useRef(null);
+  const inst = useRef(null);
+  const lyr = useRef(null);
+  useEffect(()=>{
+    if(!ref.current||inst.current) return;
+    const clat=lat||35.7643; const clng=lng||10.8113;
+    inst.current = L.map(ref.current).setView([clat,clng],14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(inst.current);
+    if(lat&&lng) L.marker([lat,lng]).addTo(inst.current).bindPopup('Your delivery address').openPopup();
+    return()=>{ if(inst.current){inst.current.remove();inst.current=null;} };
+  },[]);
+  useEffect(()=>{
+    if(!inst.current||!driverLat||!driverLng) return;
+    if(lyr.current) lyr.current.remove();
+    const g = L.layerGroup().addTo(inst.current);
+    const ico = L.divIcon({html:'🛵',className:'',iconSize:[30,30]});
+    L.marker([driverLat,driverLng],{icon:ico}).addTo(g).bindPopup('Your driver');
+    if(lat&&lng) L.polyline([[driverLat,driverLng],[lat,lng]],{color:'#E8620A',weight:3,dashArray:'8 4'}).addTo(g);
+    lyr.current = g;
+  },[driverLat,driverLng]);
+  return <div ref={ref} className="map-container"/>;
+}
+
+function NotifBell() {
+  const [data,setData] = useState({notifications:[],unread:0},[]);
+  const [open,setOpen] = useState(false);
+  const load = ()=>api('notifications.php').then(setData).catch(()=>{});
+  useEffect(()=>{ load(); const t=setInterval(load,20000); return()=>clearInterval(t); },[]);
+  const mark = ()=>{ api('notifications.php',{method:'PUT'},[]); setData(d=>({...d,unread:0})); };
+  return <div style={{position:'relative'}}>
+    <button className="notif-btn" onClick={()=>{setOpen(!open);if(!open)mark();}}>🔔
+      {data.unread>0&&<span className="notif-badge">{data.unread}</span>}
+    </button>
+    {open&&<div className="notif-panel">
+      <div style={{padding:'.8rem 1rem',fontWeight:700,fontSize:'.85rem',borderBottom:'1px solid var(--br)'}}>Notifications</div>
+      {data.notifications.length===0
+        ?<div style={{padding:'1rem',color:'var(--mu)',fontSize:'.82rem',textAlign:'center'}}>No notifications</div>
+        :data.notifications.map(n=><div key={n.id} className={`notif-item ${n.is_read?'':'unread'}`}>
+          <div>{n.message}</div>
+          <div className="notif-time">{new Date(n.created_at).toLocaleString()}</div>
+        </div>)}
+    </div>}
+  </div>;
+}
+
+// ── AUTH PAGE ───────────────────────────────────────────────────
+function AuthPage({onDone}) {
+  const [mode,setMode] = useState('login');
+  const [form,setForm] = useState({name:'',email:'',password:'',phone:'',address:''});
+  const [loading,setLoading] = useState(false);
+  const [err,setErr] = useState('');
+  const {login,register} = useContext(AuthCtx);
+  const set = k => e => setForm(f=>({...f,[k]:e.target.value}));
+  const submit = async() => {
+    setErr(''); setLoading(true);
+    try {
+      if(mode==='login'){const u=await login(form.email,form.password);onDone(u);}
+      else{await register(form);setMode('login');setForm(f=>({...f,name:'',password:'',phone:'',address:''}));}
+    } catch(e){setErr(e.message);}
+    setLoading(false);
+  };
+  return <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',padding:'2rem'}}>
+    <div className="card" style={{width:'100%',maxWidth:400,padding:'1.8rem'}}>
+      <div style={{textAlign:'center',fontSize:'1.5rem',fontWeight:800,marginBottom:'.3rem'}}>Flash<span style={{color:'var(--or)'}}>Drop</span></div>
+      <div style={{textAlign:'center',color:'var(--mu)',fontSize:'.83rem',marginBottom:'1.6rem'}}>{mode==='login'?'Sign in to continue':'Create your account'}</div>
+      {mode==='register'&&<div className="fg"><label>Full Name</label><input className="fc" value={form.name} onChange={set('name')} placeholder="Your name"/></div>}
+      <div className="fg"><label>Email</label><input className="fc" type="email" value={form.email} onChange={set('email')} onKeyDown={e=>e.key==='Enter'&&submit()} placeholder="you@example.com"/></div>
+      <div className="fg"><label>Password</label><input className="fc" type="password" value={form.password} onChange={set('password')} onKeyDown={e=>e.key==='Enter'&&submit()} placeholder="••••••"/></div>
+      {mode==='register'&&<>
+        <div className="fg"><label>Phone</label><input className="fc" value={form.phone} onChange={set('phone')} placeholder="+216 xx xxx xxx"/></div>
+        <div className="fg"><label>Address</label><input className="fc" value={form.address} onChange={set('address')} placeholder="Your delivery address"/></div>
+      </>}
+      {err&&<div style={{color:'var(--rd)',fontSize:'.82rem',marginBottom:'.8rem',padding:'.5rem .8rem',background:'rgba(239,68,68,.08)',borderRadius:6}}>⚠ {err}</div>}
+      <button className="btn btn-p" style={{width:'100%',justifyContent:'center'}} onClick={submit} disabled={loading}>
+        {loading?'Please wait…':mode==='login'?'Sign In':'Create Account'}
+      </button>
+      <div style={{textAlign:'center',marginTop:'1rem',fontSize:'.8rem',color:'var(--mu)'}}>
+        {mode==='login'
+          ?<>No account? <button style={{background:'none',border:'none',color:'var(--or)',textDecoration:'underline',cursor:'pointer'}} onClick={()=>{setMode('register');setErr('');}}>Create one</button></>
+          :<>Already registered? <button style={{background:'none',border:'none',color:'var(--or)',textDecoration:'underline',cursor:'pointer'}} onClick={()=>{setMode('login');setErr('');}}>Sign in</button></>}
+      </div>
+    </div>
+  </div>;
+}
+
+// ── HOME PAGE ───────────────────────────────────────────────────
+function Home({onShop,onAuth,user}) {
+  return <div className="page">
+    <div className="hero">
+      <div>
+        <div className="hero-badge">⚡ Fast multi-category delivery</div>
+        <h1>Everything delivered,<br/><span>instantly.</span></h1>
+        <p className="hero-sub">Food, parcels, groceries and pharmacy — one platform, real-time tracking, live driver map.</p>
+        <div className="hero-acts">
+          <button className="btn btn-p" onClick={user?onShop:onAuth}>Order Now</button>
+          <button className="btn btn-g" onClick={onShop}>Browse</button>
+        </div>
+      </div>
+      <div style={{display:'flex',justifyContent:'center'}}>
+        <div style={{width:230,background:'#111',border:'1px solid rgba(232,98,10,.2)',borderRadius:24,overflow:'hidden',boxShadow:'0 24px 64px rgba(0,0,0,.6)'}}>
+          <div style={{background:'#0a0a0a',padding:'.75rem 1rem',borderBottom:'1px solid var(--br)',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+            <span style={{fontWeight:800,fontSize:'.88rem'}}>Flash<span style={{color:'var(--or)'}}>Drop</span></span>
+            <div style={{width:8,height:8,background:'var(--or)',borderRadius:'50%'}}/>
+          </div>
+          <div style={{padding:'.85rem'}}>
+            <div style={{background:'var(--c2)',borderRadius:10,padding:'.75rem',marginBottom:'.6rem',border:'1px solid rgba(232,98,10,.1)'}}>
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'.4rem'}}>
+                <span style={{fontSize:'.75rem',fontWeight:600}}>Order #1042</span>
+                <span style={{fontSize:'.56rem',background:'rgba(232,98,10,.15)',color:'var(--or)',padding:'.12rem .38rem',borderRadius:4,fontWeight:600}}>⚡ En route</span>
+              </div>
+              <div style={{fontSize:'.58rem',color:'var(--mu)',marginBottom:'.4rem'}}>ETA: 14 min</div>
+              <div style={{display:'flex',alignItems:'center',gap:3}}>
+                {[1,1,1,0].map((on,i)=><React.Fragment key={i}><div style={{width:9,height:9,borderRadius:'50%',background:on?'var(--or)':'rgba(255,255,255,.08)'}}/>{i<3&&<div style={{flex:1,height:1,background:on?'var(--or)':'rgba(255,255,255,.07)'}}/>}</React.Fragment>)}
+              </div>
+            </div>
+            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:5}}>
+              {[['🍔','Food'],['📦','Parcels'],['🛒','Grocery'],['💊','Pharmacy']].map(([ico,lbl])=>(
+                <div key={lbl} style={{background:'var(--c2)',border:'1px solid rgba(255,255,255,.05)',borderRadius:8,padding:'.5rem',textAlign:'center'}}>
+                  <div style={{fontSize:'1rem'}}>{ico}</div><div style={{fontSize:'.55rem',color:'var(--mu)',marginTop:2}}>{lbl}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div className="stats-row">
+      {[['98%','On Time'],['3 Roles','Client · Driver · Admin'],['24/7','Available'],['Live','Map Tracking']].map(([n,l])=>(
+        <div key={l} className="stat"><div className="stat-n">{n}</div><div className="stat-l">{l}</div></div>
+      ))}
+    </div>
+    <div className="cont" style={{marginTop:'2.5rem'}}>
+      <div className="stag">Services</div>
+      <div className="stitle">Everything in one place</div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:1,background:'var(--br)'}}>
+        {[['🍔','Food','Restaurants, meals and snacks delivered hot.'],['📦','Parcels','Same-day delivery with real-time tracking.'],['🛒','Grocery','Fresh produce in under an hour.'],['💊','Pharmacy','Medications handled with care.']].map(([ico,name,desc])=>(
+          <div key={name} onClick={onShop} style={{background:'var(--dk)',padding:'1.8rem 1.4rem',cursor:'pointer',transition:'background .25s'}}
+            onMouseEnter={e=>e.currentTarget.style.background='#0d0d0d'}
+            onMouseLeave={e=>e.currentTarget.style.background='var(--dk)'}>
+            <div style={{fontSize:'1.7rem',marginBottom:'.85rem'}}>{ico}</div>
+            <h3 style={{fontWeight:700,marginBottom:'.28rem',fontSize:'.95rem'}}>{name}</h3>
+            <p style={{fontSize:'.76rem',color:'var(--mu)',lineHeight:1.55}}>{desc}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>;
+}
+
+// ── SHOP PAGE ───────────────────────────────────────────────────
+function Shop() {
+  const [cats,setCats] = useState([]);
+  const [prods,setProds] = useState([]);
+  const [active,setActive] = useState(null);
+  const [loading,setLoading] = useState(true);
+  const [search,setSearch] = useState('');
+  const [favs,setFavs] = useState([]);
+  const {add} = useContext(CartCtx);
+  const toast = useContext(ToastCtx);
+  const {user} = useContext(AuthCtx);
+
+  useEffect(()=>{
+    api('categories.php').then(d=>{setCats(d);if(d.length)setActive(d[0].id);},[]);
+    if(user) api('favorites.php').then(d=>setFavs(d.map(p=>p.id))).catch(()=>{},[]);
+  },[]);
+
+  useEffect(()=>{
+    if(search||!active) return;
+    setLoading(true);
+    api(`products.php?category_id=${active}`).then(d=>{setProds(d);setLoading(false);}).catch(()=>setLoading(false));
+  },[active,search]);
+
+  const doSearch = async q => {
+    if(!q.trim()){setSearch('');return;}
+    setSearch(q); setLoading(true);
+    try{const d=await api(`products.php?search=${encodeURIComponent(q)}`);setProds(d);}catch(e){}
+    setLoading(false);
+  };
+
+  const toggleFav = async pid => {
+    if(!user){toast('Log in to save favorites.','error');return;}
+    if(favs.includes(pid)){
+      await api(`favorites.php?product_id=${pid}`,{method:'DELETE'},[]);
+      setFavs(f=>f.filter(x=>x!==pid)); toast('Removed from favorites.','info');
+    } else {
+      await api('favorites.php',{method:'POST',body:JSON.stringify({product_id:pid})});
+      setFavs(f=>[...f,pid]); toast('Added to favorites!','success');
+    }
+  };
+
+  return <div className="page"><div className="cont">
+    <div className="stag">Browse</div><div className="stitle">What do you need?</div>
+    <div className="search-wrap">
+      <span style={{color:'var(--mu)'}}>🔍</span>
+      <input placeholder="Search products…" onChange={e=>doSearch(e.target.value)} defaultValue=""/>
+      {loading&&search&&<div className="spinner" style={{width:16,height:16,marginRight:0}}/>}
+    </div>
+    {!search&&<div className="cat-btns">
+      {cats.map(c=><button key={c.id} className={`btn ${active===c.id?'btn-p':'btn-g'}`} onClick={()=>setActive(c.id)}>
+        {ICONS[c.id]||'📦'} {c.name}
+      </button>)}
+    </div>}
+    {loading&&!search?<div className="loading"><div className="spinner"/>Loading products…</div>:
+    <div className="prod-grid">
+      {prods.map(p=>(
+        <div key={p.id} className="prod-card">
+          {(!p.available||p.stock<=0)?<div className="out-stock-overlay">Out of Stock</div>:null}
+          <div className="prod-img">{ICONS[p.category_id]||'📦'}</div>
+          <button className="fav-btn" onClick={()=>toggleFav(p.id)}>{favs.includes(p.id)?'❤️':'🤍'}</button>
+          <div className="prod-info">
+            <div className="prod-name">{p.name}</div>
+            <div className="prod-desc">{p.description}</div>
+            <div className={`prod-stock ${p.stock<=5?'out':p.stock<=15?'low':''}`}>
+              {p.stock<=0?'Out of stock':p.stock<=15?`Only ${p.stock} left`:`Stock: ${p.stock}`}
+            </div>
+            <div className="prod-foot">
+              <span className="prod-price">${parseFloat(p.price).toFixed(2)}</span>
+              <button className="add-btn" disabled={!p.available||p.stock<=0} onClick={()=>{add(p);toast(p.name+' added to cart!','success');}}>+</button>
+            </div>
+          </div>
+        </div>
+      ))}
+      {prods.length===0&&<div className="empty"><div className="ico">🛒</div>No products found.</div>}
+    </div>}
+  </div></div>;
+}
+
+// ── CART DRAWER ─────────────────────────────────────────────────
+function CartDrawer({open,onClose,onCheckout}) {
+  const {items,update,remove,total} = useContext(CartCtx);
+  const {user} = useContext(AuthCtx);
+  const toast = useContext(ToastCtx);
+  const [promoCode,setPromoCode] = useState('');
+  const [promoRes,setPromoRes] = useState(null);
+
+  const applyPromo = async() => {
+    try{const r=await api(`promo.php?code=${promoCode}&total=${total}`);setPromoRes({ok:true,...r});}
+    catch(e){setPromoRes({ok:false,msg:e.message});}
+  };
+
+  if(!open) return null;
+  const disc = promoRes?.ok ? promoRes.discount : 0;
+
+  return <div className="cart-ov" onClick={e=>e.target===e.currentTarget&&onClose()}>
+    <div className="cart-dr">
+      <div className="cart-hd"><h2>🛒 Cart ({items.length})</h2><button className="close-btn" onClick={onClose}>✕</button></div>
+      {items.length===0
+        ?<div className="empty"><div className="ico">🛒</div>Your cart is empty.</div>
+        :<>
+          {items.map(i=><div key={i.id} className="cart-item">
+            <div className="ci-ico">{ICONS[i.category_id]||'📦'}</div>
+            <div className="ci-info"><div className="ci-name">{i.name}</div><div className="ci-price">${(i.price*i.qty).toFixed(2)}</div></div>
+            <div className="qty-ctrl">
+              <button className="qb" onClick={()=>update(i.id,i.qty-1)}>-</button>
+              <span className="qn">{i.qty}</span>
+              <button className="qb" onClick={()=>update(i.id,i.qty+1)}>+</button>
+            </div>
+            <button style={{background:'none',border:'none',color:'var(--rd)',marginLeft:'.3rem',cursor:'pointer'}} onClick={()=>remove(i.id)}>✕</button>
+          </div>)}
+          <hr className="divider"/>
+          <div>
+            <label style={{fontSize:'.78rem',color:'var(--mu)',textTransform:'uppercase',letterSpacing:'.05em',display:'block',marginBottom:'.4rem'}}>Promo Code</label>
+            <div className="promo-row">
+              <input className="fc" value={promoCode} onChange={e=>setPromoCode(e.target.value.toUpperCase())} placeholder="FLASH10"/>
+              <button className="btn btn-g btn-sm" onClick={applyPromo}>Apply</button>
+            </div>
+            {promoRes&&<div className={`promo-result ${promoRes.ok?'promo-ok':'promo-err'}`}>{promoRes.ok?`✓ -$${promoRes.discount.toFixed(2)} discount applied!`:promoRes.msg}</div>}
+          </div>
+          <hr className="divider"/>
+          <div className="cart-row"><span>Subtotal</span><span>${total.toFixed(2)}</span></div>
+          {disc>0&&<div className="cart-row green"><span>Discount ({promoCode})</span><span>-${disc.toFixed(2)}</span></div>}
+          <div className="cart-row"><span>Delivery</span><span style={{color:'var(--gn)'}}>Free</span></div>
+          <div className="cart-row big"><span>Total</span><span>${(total-disc).toFixed(2)}</span></div>
+          <button className="btn btn-p" style={{width:'100%',justifyContent:'center'}}
+            onClick={()=>{if(!user){toast('Please log in first.','error');return;}onCheckout({promoCode:promoRes?.ok?promoCode:'',discount:disc});}}>
+            Checkout →
+          </button>
+        </>}
+    </div>
+  </div>;
+}
+
+// ── CHECKOUT MODAL ───────────────────────────────────────────────
+function CheckoutModal({open,onClose,onSuccess,cartData}) {
+  const {items,total,clear} = useContext(CartCtx);
+  const {user} = useContext(AuthCtx);
+  const toast = useContext(ToastCtx);
+  const [addr,setAddr] = useState(user?.address||'');
+  const [note,setNote] = useState('');
+  const [loading,setLoading] = useState(false);
+
+  if(!open) return null;
+  const disc = cartData?.discount||0;
+  const finalTotal = total-disc;
+
+  const submit = async() => {
+    if(!addr.trim()){toast('Delivery address required.','error');return;}
+    setLoading(true);
+    try{
+      const d = await api('orders.php',{method:'POST',body:JSON.stringify({
+        delivery_address:addr, note,
+        promo_code:cartData?.promoCode||'',
+        items:items.map(i=>({product_id:i.id,quantity:i.qty}))
+      })});
+      clear(); onClose();
+      toast(`Order #${d.order_id} placed! +${d.points_earned} points earned!`,'success');
+      onSuccess(d.order_id);
+    }catch(e){toast(e.message,'error');}
+    setLoading(false);
+  };
+
+  return <div className="modal-ov" onClick={e=>e.target===e.currentTarget&&onClose()}>
+    <div className="modal">
+      <h3>📍 Confirm Your Order</h3>
+      <div style={{background:'var(--c2)',borderRadius:8,padding:'.9rem',marginBottom:'1rem'}}>
+        {items.map(i=><div key={i.id} style={{display:'flex',justifyContent:'space-between',fontSize:'.83rem',marginBottom:'.35rem'}}>
+          <span>{i.name} ×{i.qty}</span><span style={{color:'var(--or)'}}>${(i.price*i.qty).toFixed(2)}</span>
+        </div>)}
+        <hr style={{borderColor:'var(--br)',margin:'.5rem 0'}}/>
+        {disc>0&&<div style={{display:'flex',justifyContent:'space-between',fontSize:'.83rem',color:'var(--gn)',marginBottom:'.3rem'}}><span>Discount</span><span>-${disc.toFixed(2)}</span></div>}
+        <div style={{display:'flex',justifyContent:'space-between',fontWeight:700}}><span>Total</span><span style={{color:'var(--or)'}}>${finalTotal.toFixed(2)}</span></div>
+      </div>
+      <div className="fg"><label>Delivery Address *</label><input className="fc" value={addr} onChange={e=>setAddr(e.target.value)} placeholder="Your full delivery address"/></div>
+      <div className="fg"><label>Note (optional)</label><textarea className="fc" value={note} onChange={e=>setNote(e.target.value)} placeholder="Special instructions…"/></div>
+      <div style={{background:'rgba(232,98,10,.08)',border:'1px solid rgba(232,98,10,.2)',borderRadius:8,padding:'.7rem',marginBottom:'1rem',fontSize:'.8rem',color:'var(--or)'}}>
+        ⭐ You will earn <strong>{Math.floor(finalTotal)} loyalty points</strong> for this order!
+      </div>
+      <div style={{display:'flex',gap:'.6rem'}}>
+        <button className="btn btn-g" onClick={onClose} style={{flex:1}}>Cancel</button>
+        <button className="btn btn-p" onClick={submit} disabled={loading} style={{flex:2}}>{loading?'Placing order…':`Place Order — $${finalTotal.toFixed(2)}`}</button>
+      </div>
+    </div>
+  </div>;
+}
+
+// ── ORDERS PAGE ──────────────────────────────────────────────────
+function Orders() {
+  const [orders,setOrders] = useState([]);
+  const [loading,setLoading] = useState(true);
+  const [selected,setSelected] = useState(null);
+  const {add} = useContext(CartCtx);
+  const toast = useContext(ToastCtx);
+
+  const load = ()=>{setLoading(true);api('orders.php').then(d=>{setOrders(d);setLoading(false);}).catch(()=>setLoading(false));};
+  useEffect(()=>{load();},[]);
+
+  const orderAgain = async oid => {
+    try{const o=await api(`orders.php?id=${oid}`);o.items.forEach(i=>add({id:i.product_id,name:i.product_name,price:i.unit_price,qty:1}));toast('Items added to cart!','success');}
+    catch(e){toast('Failed to reorder.','error');}
+  };
+
+  if(selected) return <OrderDetail orderId={selected} onBack={()=>{setSelected(null);load();}}/>;
+
+  return <div className="page"><div className="cont">
+    <div className="stag">Account</div><div className="stitle">My Orders</div>
+    {loading?<div className="loading"><div className="spinner"/>Loading…</div>:
+    orders.length===0?<div className="empty"><div className="ico">📦</div>No orders yet. Place your first order!</div>:
+    orders.map(o=><div key={o.id} className="ord-card" onClick={()=>setSelected(o.id)}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:'.7rem'}}>
+        <div>
+          <div style={{fontWeight:700}}>Order #{o.id}</div>
+          <div style={{fontSize:'.76rem',color:'var(--mu)',marginTop:'.2rem'}}>{new Date(o.created_at).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}</div>
+          {o.driver_name&&<div style={{fontSize:'.76rem',color:'var(--gn)',marginTop:'.2rem'}}>🛵 {o.driver_name}</div>}
+        </div>
+        <SBadge status={o.status}/>
+      </div>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+        <span style={{fontWeight:700,color:'var(--or)'}}>${parseFloat(o.total).toFixed(2)}</span>
+        <div style={{display:'flex',gap:'.5rem'}} onClick={e=>e.stopPropagation()}>
+          {o.status==='delivered'&&<button className="btn btn-g btn-sm" onClick={()=>orderAgain(o.id)}>🔄 Order Again</button>}
+          <span style={{fontSize:'.76rem',color:'var(--mu)',alignSelf:'center'}}>View details →</span>
+        </div>
+      </div>
+    </div>)}
+  </div></div>;
+}
+
+function OrderDetail({orderId,onBack}) {
+  const [order,setOrder] = useState(null);
+  const [loading,setLoading] = useState(true);
+  const [rating,setRating] = useState(0);
+  const [comment,setComment] = useState('');
+  const [driverLoc,setDriverLoc] = useState(null);
+  const [submitting,setSubmitting] = useState(false);
+  const toast = useContext(ToastCtx);
+
+  const load = ()=>{setLoading(true);api(`orders.php?id=${orderId}`).then(d=>{setOrder(d);setLoading(false);}).catch(()=>setLoading(false));};
+  useEffect(()=>{load();},[orderId]);
+  useEffect(()=>{
+    if(!order||order.status!=='on_the_way') return;
+    const fetch=()=>api(`driver.php?order_id=${orderId}`).then(d=>{if(d.lat)setDriverLoc(d);}).catch(()=>{},[]);
+    fetch(); const t=setInterval(fetch,10000); return()=>clearInterval(t);
+  },[order?.status]);
+
+  const cancel = async()=>{
+    if(!confirm('Cancel this order?')) return;
+    try{await api(`orders.php?id=${orderId}`,{method:'PUT',body:JSON.stringify({status:'cancelled'})});toast('Order cancelled.','info');load();}
+    catch(e){toast(e.message,'error');}
+  };
+  const submitReview = async()=>{
+    if(!rating){toast('Please select a rating.','error');return;}
+    setSubmitting(true);
+    try{await api('reviews.php',{method:'POST',body:JSON.stringify({order_id:orderId,rating,comment})});toast('Review submitted! ⭐','success');load();}
+    catch(e){toast(e.message,'error');}
+    setSubmitting(false);
+  };
+
+  if(loading) return <div className="cont"><div className="loading"><div className="spinner"/>Loading…</div></div>;
+  if(!order) return <div className="cont"><div className="empty">Order not found.</div></div>;
+
+  return <div className="page"><div className="cont">
+    <button className="back-btn" onClick={onBack}>← Back to orders</button>
+    <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:'1rem'}}>
+      <div>
+        <h2 style={{fontWeight:700}}>Order #{order.id}</h2>
+        <div style={{fontSize:'.8rem',color:'var(--mu)',marginTop:'.2rem'}}>{new Date(order.created_at).toLocaleString()}</div>
+        {order.eta_minutes&&order.status!=='delivered'&&order.status!=='cancelled'&&
+          <span className="eta-badge" style={{display:'inline-block',marginTop:'.4rem'}}>⏱ ETA ~{order.eta_minutes} min</span>}
+      </div>
+      <SBadge status={order.status}/>
+    </div>
+
+    <div className="card" style={{marginBottom:'1rem'}}><div className="cb"><OSteps status={order.status}/></div></div>
+
+    {order.driver_name&&<div className="card" style={{marginBottom:'1rem'}}><div className="cb">
+      <div style={{fontWeight:600,marginBottom:'.5rem'}}>🛵 Your Driver</div>
+      <div style={{fontSize:'.88rem'}}>{order.driver_name}</div>
+      {order.driver_phone&&<div style={{fontSize:'.8rem',color:'var(--mu)',marginTop:'.2rem'}}>{order.driver_phone}</div>}
+    </div></div>}
+
+    {order.status==='on_the_way'&&<div className="card" style={{marginBottom:'1rem'}}><div className="cb">
+      <div style={{fontWeight:600,marginBottom:'.8rem'}}>📍 Live Tracking</div>
+      <MapView lat={order.delivery_lat} lng={order.delivery_lng} driverLat={driverLoc?.lat} driverLng={driverLoc?.lng}/>
+      {driverLoc&&<div style={{fontSize:'.78rem',color:'var(--gn)',marginTop:'.5rem'}}>🟢 Driver location updated {new Date(driverLoc.updated_at).toLocaleTimeString()}</div>}
+    </div></div>}
+
+    <div className="info-grid">
+      <div className="card"><div className="cb">
+        <div style={{fontSize:'.7rem',color:'var(--mu)',textTransform:'uppercase',letterSpacing:'.06em',marginBottom:'.5rem'}}>Delivery Address</div>
+        <div style={{fontSize:'.88rem'}}>{order.delivery_address}</div>
+      </div></div>
+      <div className="card"><div className="cb">
+        <div style={{fontSize:'.7rem',color:'var(--mu)',textTransform:'uppercase',letterSpacing:'.06em',marginBottom:'.5rem'}}>Payment</div>
+        <div style={{fontSize:'.88rem'}}>Cash on delivery</div>
+        {parseFloat(order.discount)>0&&<div style={{fontSize:'.8rem',color:'var(--gn)',marginTop:'.2rem'}}>Discount: -${parseFloat(order.discount).toFixed(2)}</div>}
+        <div style={{fontWeight:700,color:'var(--or)',marginTop:'.3rem'}}>${parseFloat(order.total).toFixed(2)}</div>
+      </div></div>
+    </div>
+
+    <div className="card" style={{marginBottom:'1rem'}}><div className="cb">
+      <div style={{fontSize:'.7rem',color:'var(--mu)',textTransform:'uppercase',letterSpacing:'.06em',marginBottom:'.7rem'}}>Items</div>
+      {order.items?.map(i=><div key={i.id} style={{display:'flex',justifyContent:'space-between',padding:'.45rem 0',borderBottom:'1px solid var(--br)',fontSize:'.86rem'}}>
+        <span>{i.product_name} <span style={{color:'var(--mu)'}}>×{i.quantity}</span></span>
+        <span style={{color:'var(--or)',fontWeight:600}}>${(i.unit_price*i.quantity).toFixed(2)}</span>
+      </div>)}
+      <div style={{display:'flex',justifyContent:'flex-end',fontWeight:700,marginTop:'.5rem'}}>
+        Total: <span style={{color:'var(--or)',marginLeft:'.4rem'}}>${parseFloat(order.total).toFixed(2)}</span>
+      </div>
+    </div></div>
+
+    <div style={{display:'flex',gap:'.7rem',flexWrap:'wrap',marginBottom:'1rem'}}>
+      {order.status==='pending'&&<button className="btn btn-r btn-sm" onClick={cancel}>Cancel Order</button>}
+      <a href={`https://wa.me/?text=${encodeURIComponent(`My FlashDrop order #${order.id} - Status: ${LABELS[order.status]} - Total: $${parseFloat(order.total).toFixed(2)}`)}`} target="_blank" className="wa-btn">📱 Share on WhatsApp</a>
+    </div>
+
+    {order.status==='delivered'&&!order.review&&<div className="card" style={{marginBottom:'1rem'}}><div className="cb">
+      <h3 style={{fontWeight:700,marginBottom:'.9rem'}}>Leave a Review</h3>
+      <div className="stars" style={{marginBottom:'.7rem'}}>{[1,2,3,4,5].map(s=><span key={s} className={`star ${s<=rating?'on':''}`} onClick={()=>setRating(s)}>★</span>)}</div>
+      <div className="fg"><textarea className="fc" value={comment} onChange={e=>setComment(e.target.value)} placeholder="Share your experience…"/></div>
+      <button className="btn btn-p btn-sm" onClick={submitReview} disabled={submitting}>{submitting?'Submitting…':'Submit Review'}</button>
+    </div></div>}
+
+    {order.review&&<div className="card"><div className="cb">
+      <div style={{fontSize:'.7rem',color:'var(--mu)',textTransform:'uppercase',letterSpacing:'.06em',marginBottom:'.5rem'}}>Your Review</div>
+      <div style={{color:'var(--yw)',fontSize:'1.1rem',marginBottom:'.35rem'}}>{'★'.repeat(order.review.rating)}{'☆'.repeat(5-order.review.rating)}</div>
+      <div style={{fontSize:'.86rem',color:'rgba(248,246,242,.7)'}}>{order.review.comment}</div>
+    </div></div>}
+  </div></div>;
+}
+
+// ── PROFILE PAGE ─────────────────────────────────────────────────
+function Profile() {
+  const {user,setUser} = useContext(AuthCtx);
+  const toast = useContext(ToastCtx);
+  const [form,setForm] = useState({name:user?.name||'',phone:user?.phone||'',address:user?.address||''});
+  const [favs,setFavs] = useState([]);
+  const [saving,setSaving] = useState(false);
+  const set = k => e => setForm(f=>({...f,[k]:e.target.value}));
+
+  useEffect(()=>{api('favorites.php').then(setFavs).catch(()=>{},[]);},[]);
+
+  const save = async()=>{
+    setSaving(true);
+    try{await api('auth.php?action=update',{method:'PUT',body:JSON.stringify(form)});setUser(u=>({...u,...form}));toast('Profile updated!','success');}
+    catch(e){toast(e.message,'error');}
+    setSaving(false);
+  };
+
+  const removeFav = async pid=>{
+    await api(`favorites.php?product_id=${pid}`,{method:'DELETE'});
+    setFavs(f=>f.filter(p=>p.id!==pid)); toast('Removed.','info');
+  };
+
+  return <div className="page"><div className="cont">
+    <div className="stag">Account</div><div className="stitle">My Profile</div>
+    <div className="two-col">
+      <div className="card"><div className="cb">
+        <div style={{display:'flex',alignItems:'center',gap:'1rem',marginBottom:'1.3rem'}}>
+          <div style={{width:52,height:52,borderRadius:'50%',background:'rgba(232,98,10,.15)',border:'2px solid var(--or)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'1.2rem',fontWeight:800,color:'var(--or)'}}>
+            {user?.name?.[0]?.toUpperCase()}
+          </div>
+          <div>
+            <div style={{fontWeight:700}}>{user?.name}</div>
+            <div style={{fontSize:'.78rem',color:'var(--mu)'}}>{user?.email}</div>
+            <div style={{fontSize:'.72rem',color:'var(--or)',marginTop:'.2rem',textTransform:'uppercase',letterSpacing:'.04em'}}>{user?.role}</div>
+            <span className="pts-badge" style={{display:'inline-block',marginTop:'.3rem'}}>⭐ {user?.points||0} points</span>
+          </div>
+        </div>
+        <div className="fg"><label>Full Name</label><input className="fc" value={form.name} onChange={set('name')}/></div>
+        <div className="fg"><label>Phone</label><input className="fc" value={form.phone} onChange={set('phone')}/></div>
+        <div className="fg"><label>Default Address</label><input className="fc" value={form.address} onChange={set('address')}/></div>
+        <button className="btn btn-p btn-sm" onClick={save} disabled={saving}>{saving?'Saving…':'Save Changes'}</button>
+      </div></div>
+      <div className="card"><div className="cb">
+        <div style={{fontWeight:700,marginBottom:'.9rem'}}>❤️ My Favorites</div>
+        {favs.length===0?<div style={{color:'var(--mu)',fontSize:'.83rem'}}>No favorites yet. Browse and tap the heart icon!</div>:
+        favs.map(p=><div key={p.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'.5rem 0',borderBottom:'1px solid var(--br)'}}>
+          <div><div style={{fontSize:'.85rem',fontWeight:500}}>{p.name}</div><div style={{fontSize:'.75rem',color:'var(--or)'}}>${parseFloat(p.price).toFixed(2)}</div></div>
+          <button className="btn btn-r btn-sm" onClick={()=>removeFav(p.id)}>Remove</button>
+        </div>)}
+      </div></div>
+    </div>
+  </div></div>;
+}
+
+// ── DRIVER DASHBOARD ──────────────────────────────────────────────
+function DriverDash() {
+  const {user} = useContext(AuthCtx);
+  const [orders,setOrders] = useState([]);
+  const [loading,setLoading] = useState(true);
+  const [avail,setAvail] = useState(user?.available===1);
+  const toast = useContext(ToastCtx);
+  const mapRef = useRef(null);
+  const mapInst = useRef(null);
+
+  useEffect(()=>{
+    api('orders.php').then(d=>{setOrders(d);setLoading(false);}).catch(()=>setLoading(false));
+    let watchId=null, lastSent=0, marker=null;
+    if(navigator.geolocation){
+      watchId=navigator.geolocation.watchPosition(pos=>{
+        const {latitude:lat,longitude:lng} = pos.coords;
+        // send the position to the server at most every 10 seconds
+        if(Date.now()-lastSent>10000){
+          lastSent=Date.now();
+          api('driver.php',{method:'PUT',body:JSON.stringify({lat,lng})}).catch(()=>{});
+        }
+        if(mapRef.current&&!mapInst.current){
+          mapInst.current=L.map(mapRef.current).setView([lat,lng],13);
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(mapInst.current);
+          marker=L.marker([lat,lng]).addTo(mapInst.current).bindPopup('You are here').openPopup();
+        } else if(marker){
+          marker.setLatLng([lat,lng]);
+        }
+      },()=>{},{enableHighAccuracy:true});
+    }
+    return()=>{
+      if(watchId!==null) navigator.geolocation.clearWatch(watchId);
+      if(mapInst.current){mapInst.current.remove();mapInst.current=null;}
+    };
+  },[]);
+
+  const toggleAvail = async()=>{
+    const v=avail?0:1;
+    await api('driver.php',{method:'POST',body:JSON.stringify({available:v})});
+    setAvail(v===1); toast(v?'You are now available!':'You are offline.', v?'success':'info');
+  };
+
+  const updateStatus = async(oid,status)=>{
+    try{await api(`orders.php?id=${oid}`,{method:'PUT',body:JSON.stringify({status})});toast('Status updated!','success');api('orders.php').then(setOrders);}
+    catch(e){toast(e.message,'error');}
+  };
+
+  return <div className="page"><div className="cont">
+    <div className="stag">Driver Panel</div>
+    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'1.5rem'}}>
+      <div className="stitle" style={{margin:0}}>🛵 My Deliveries</div>
+      <button className={`btn ${avail?'btn-gr':'btn-r'}`} onClick={toggleAvail}>{avail?'🟢 Available':'🔴 Offline'}</button>
+    </div>
+    <div className="card" style={{marginBottom:'1.5rem'}}><div className="cb">
+      <div style={{fontWeight:600,marginBottom:'.8rem'}}>📍 My Location</div>
+      <div ref={mapRef} style={{width:'100%',height:250,borderRadius:10,background:'var(--c2)'}}/>
+      <div style={{fontSize:'.78rem',color:'var(--mu)',marginTop:'.5rem'}}>Your location is shared with clients when on delivery</div>
+    </div></div>
+    {loading?<div className="loading"><div className="spinner"/>Loading…</div>:
+    orders.length===0?<div className="empty"><div className="ico">📦</div>No orders assigned to you yet.</div>:
+    orders.map(o=><div key={o.id} className="card" style={{marginBottom:'1rem'}}><div className="cb">
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:'.8rem'}}>
+        <div><div style={{fontWeight:700}}>Order #{o.id}</div><div style={{fontSize:'.78rem',color:'var(--mu)'}}>{o.client_name}</div></div>
+        <SBadge status={o.status}/>
+      </div>
+      <div style={{fontSize:'.82rem',color:'var(--mu)',marginBottom:'.8rem'}}>📍 {o.delivery_address}</div>
+      <div className="td-acts">
+        {o.status==='confirmed'&&<button className="btn btn-p btn-sm" onClick={()=>updateStatus(o.id,'on_the_way')}>Start Delivery 🛵</button>}
+        {o.status==='on_the_way'&&<button className="btn btn-gr btn-sm" onClick={()=>updateStatus(o.id,'delivered')}>Mark as Delivered ✓</button>}
+        <a href={`https://wa.me/?text=${encodeURIComponent(`Hi! I am your FlashDrop driver for order #${o.id}. I will be there soon!`)}`} target="_blank" className="wa-btn" style={{fontSize:'.78rem',padding:'.38rem .75rem'}}>📱 Contact Client</a>
+      </div>
+    </div></div>)}
+  </div></div>;
+}
+
+// ── ADMIN DASHBOARD ───────────────────────────────────────────────
+function AdminDash() {
+  const [tab,setTab] = useState('overview');
+  const tabs=[['overview','📊 Overview'],['orders','📦 Orders'],['products','🛒 Products'],['drivers','🛵 Drivers'],['promos','🎟 Promos'],['announcements','📢 Announcements'],['users','👥 Users']];
+  return <div className="page"><div className="adm-layout">
+    <div className="adm-sidebar">
+      <div style={{padding:'.9rem 1.2rem',fontWeight:800,fontSize:'1rem',marginBottom:'.4rem'}}>Flash<span style={{color:'var(--or)'}}>Drop</span> <span style={{fontSize:'.68rem',color:'var(--mu)',fontWeight:400}}>Admin</span></div>
+      {tabs.map(([id,lbl])=><button key={id} className={`sl ${tab===id?'act':''}`} onClick={()=>setTab(id)}>{lbl}</button>)}
+    </div>
+    <div className="adm-cont">
+      {tab==='overview'&&<AOverview/>}
+      {tab==='orders'&&<AOrders/>}
+      {tab==='products'&&<AProducts/>}
+      {tab==='drivers'&&<ADrivers/>}
+      {tab==='promos'&&<APromos/>}
+      {tab==='announcements'&&<AAnns/>}
+      {tab==='users'&&<AUsers/>}
+    </div>
+  </div></div>;
+}
+
+function AOverview() {
+  const [stats,setStats] = useState(null);
+  useEffect(()=>{api('stats.php').then(setStats).catch(()=>{},[]);},[]);
+  if(!stats) return <div className="loading"><div className="spinner"/>Loading…</div>;
+  return <div>
+    <div className="adm-title">Dashboard Overview</div>
+    <div className="stats-grid">
+      {[['💰','Revenue',`$${parseFloat(stats.revenue).toFixed(2)}`],['📦','Orders',stats.total_orders],['👥','Clients',stats.total_users],['🛵','Drivers',stats.total_drivers]].map(([ico,l,v])=>(
+        <div key={l} className="stat-card"><div style={{fontSize:'1.4rem',marginBottom:'.3rem'}}>{ico}</div><div className="sc-n">{v}</div><div className="sc-l">{l}</div></div>
+      ))}
+    </div>
+    <div className="two-col" style={{marginBottom:'1.5rem'}}>
+      <div className="card"><div className="cb">
+        <div style={{fontWeight:700,marginBottom:'.9rem'}}>Orders by Status</div>
+        {stats.by_status.map(s=><div key={s.status} style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'.45rem'}}><SBadge status={s.status}/><span style={{fontWeight:700}}>{s.count}</span></div>)}
+      </div></div>
+      <div className="card"><div className="cb">
+        <div style={{fontWeight:700,marginBottom:'.9rem'}}>Top Products</div>
+        {stats.top_products.map((p,i)=><div key={p.name} style={{display:'flex',justifyContent:'space-between',marginBottom:'.4rem',fontSize:'.85rem'}}><span>{i+1}. {p.name}</span><span style={{color:'var(--or)',fontWeight:600}}>{p.sold} sold</span></div>)}
+        {stats.top_products.length===0&&<div style={{color:'var(--mu)',fontSize:'.82rem'}}>No orders yet.</div>}
+      </div></div>
+    </div>
+    {stats.promo_usage.length>0&&<div className="card"><div className="cb">
+      <div style={{fontWeight:700,marginBottom:'.9rem'}}>Promo Code Usage</div>
+      {stats.promo_usage.map(p=><div key={p.code} style={{display:'flex',justifyContent:'space-between',marginBottom:'.4rem',fontSize:'.85rem'}}>
+        <span style={{fontWeight:600,color:'var(--or)'}}>{p.code}</span>
+        <span style={{color:'var(--mu)'}}>{p.used_count}/{p.max_uses} uses</span>
+      </div>)}
+    </div></div>}
+  </div>;
+}
+
+function AOrders() {
+  const [orders,setOrders] = useState([]);
+  const [drivers,setDrivers] = useState([]);
+  const [loading,setLoading] = useState(true);
+  const toast = useContext(ToastCtx);
+  const load=()=>{setLoading(true);Promise.all([api('orders.php'),api('driver.php')]).then(([o,d])=>{setOrders(o);setDrivers(d);setLoading(false);}).catch(()=>setLoading(false));};
+  useEffect(()=>{load();},[]);
+  const upd=async(id,status)=>{try{await api(`orders.php?id=${id}`,{method:'PUT',body:JSON.stringify({status})},[]);toast('Updated!','success');load();}catch(e){toast(e.message,'error');}};
+  const assignDrv=async(oid,did)=>{if(!did)return;try{await api(`orders.php?id=${oid}`,{method:'PUT',body:JSON.stringify({driver_id:parseInt(did)})});toast('Driver assigned!','success');load();}catch(e){toast(e.message,'error');}};
+  if(loading) return <div className="loading"><div className="spinner"/>Loading…</div>;
+  return <div>
+    <div className="adm-title">All Orders</div>
+    <div className="card"><div className="tw"><table>
+      <thead><tr><th>#</th><th>Client</th><th>Total</th><th>Status</th><th>Driver</th><th>Date</th><th>Actions</th></tr></thead>
+      <tbody>
+        {orders.map(o=><tr key={o.id}>
+          <td style={{fontWeight:600}}>#{o.id}</td>
+          <td>{o.client_name}</td>
+          <td style={{color:'var(--or)',fontWeight:600}}>${parseFloat(o.total).toFixed(2)}</td>
+          <td><SBadge status={o.status}/></td>
+          <td style={{fontSize:'.8rem'}}>{o.driver_name||'—'}</td>
+          <td style={{color:'var(--mu)',fontSize:'.76rem'}}>{new Date(o.created_at).toLocaleDateString()}</td>
+          <td><div className="td-acts">
+            <select className="sel-sm" value={o.status} onChange={e=>upd(o.id,e.target.value)}>
+              {['pending','confirmed','preparing','on_the_way','delivered','cancelled'].map(s=><option key={s} value={s}>{LABELS[s]}</option>)}
+            </select>
+            <select className="sel-sm" onChange={e=>assignDrv(o.id,e.target.value)} defaultValue="">
+              <option value="">Assign driver…</option>
+              {drivers.map(d=><option key={d.id} value={d.id}>{d.name} {d.available?'✅':'❌'}</option>)}
+            </select>
+          </div></td>
+        </tr>)}
+        {orders.length===0&&<tr><td colSpan={7} style={{textAlign:'center',color:'var(--mu)',padding:'2rem'}}>No orders yet.</td></tr>}
+      </tbody>
+    </table></div></div>
+  </div>;
+}
+
+function AProducts() {
+  const [products,setProducts] = useState([]);
+  const [cats,setCats] = useState([]);
+  const [loading,setLoading] = useState(true);
+  const [showForm,setShowForm] = useState(false);
+  const [form,setForm] = useState({category_id:'',name:'',description:'',price:'',stock:'100'});
+  const [saving,setSaving] = useState(false);
+  const toast = useContext(ToastCtx);
+  const set = k => e => setForm(f=>({...f,[k]:e.target.value}));
+  const load=()=>{setLoading(true);Promise.all([api('products.php'),api('categories.php')]).then(([p,c])=>{setProducts(p);setCats(c);setLoading(false);}).catch(()=>setLoading(false));};
+  useEffect(()=>{load();},[]);
+  const save=async()=>{setSaving(true);try{await api('products.php',{method:'POST',body:JSON.stringify({...form,price:parseFloat(form.price),category_id:parseInt(form.category_id),stock:parseInt(form.stock)})},[]);toast('Product added!','success');setShowForm(false);setForm({category_id:'',name:'',description:'',price:'',stock:'100'});load();}catch(e){toast(e.message,'error');}setSaving(false);};
+  const toggle=async p=>{try{await api(`products.php?id=${p.id}`,{method:'PUT',body:JSON.stringify({available:p.available?0:1})});toast('Updated!','success');load();}catch(e){toast(e.message,'error');}};
+  const del=async id=>{if(!confirm('Delete this product?'))return;try{await api(`products.php?id=${id}`,{method:'DELETE'});toast('Deleted.','info');load();}catch(e){toast(e.message,'error');}};
+  if(loading) return <div className="loading"><div className="spinner"/>Loading…</div>;
+  return <div>
+    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'1.4rem'}}>
+      <div className="adm-title" style={{margin:0}}>Products ({products.length})</div>
+      <button className="btn btn-p btn-sm" onClick={()=>setShowForm(!showForm)}>+ Add Product</button>
+    </div>
+    {showForm&&<div className="card" style={{marginBottom:'1.4rem'}}><div className="cb">
+      <h3 style={{fontWeight:700,marginBottom:'.9rem'}}>New Product</h3>
+      <div className="two-col">
+        <div className="fg"><label>Category</label><select className="fc" value={form.category_id} onChange={set('category_id')}><option value="">Select…</option>{cats.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
+        <div className="fg"><label>Price ($)</label><input className="fc" type="number" step="0.01" value={form.price} onChange={set('price')}/></div>
+      </div>
+      <div className="fg"><label>Name</label><input className="fc" value={form.name} onChange={set('name')}/></div>
+      <div className="fg"><label>Description</label><textarea className="fc" value={form.description} onChange={set('description')}/></div>
+      <div className="fg"><label>Stock</label><input className="fc" type="number" value={form.stock} onChange={set('stock')}/></div>
+      <div style={{display:'flex',gap:'.6rem'}}>
+        <button className="btn btn-g btn-sm" onClick={()=>setShowForm(false)}>Cancel</button>
+        <button className="btn btn-p btn-sm" onClick={save} disabled={saving}>{saving?'Saving…':'Save Product'}</button>
+      </div>
+    </div></div>}
+    <div className="card"><div className="tw"><table>
+      <thead><tr><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>{products.map(p=><tr key={p.id}>
+        <td style={{fontWeight:500}}>{p.name}</td>
+        <td style={{color:'var(--mu)'}}>{p.category_name}</td>
+        <td style={{color:'var(--or)',fontWeight:600}}>${parseFloat(p.price).toFixed(2)}</td>
+        <td><span style={{color:p.stock<=5?'var(--rd)':p.stock<=15?'var(--yw)':'var(--gn)',fontWeight:600}}>{p.stock}</span></td>
+        <td><span style={{fontSize:'.73rem',padding:'.22rem .55rem',borderRadius:5,background:p.available?'rgba(34,197,94,.15)':'rgba(239,68,68,.15)',color:p.available?'var(--gn)':'var(--rd)'}}>{p.available?'Active':'Hidden'}</span></td>
+        <td><div className="td-acts">
+          <button className="btn btn-g btn-sm" onClick={()=>toggle(p)}>{p.available?'Hide':'Show'}</button>
+          <button className="btn btn-r btn-sm" onClick={()=>del(p.id)}>Delete</button>
+        </div></td>
+      </tr>)}</tbody>
+    </table></div></div>
+  </div>;
+}
+
+function ADrivers() {
+  const [drivers,setDrivers] = useState([]);
+  const [loading,setLoading] = useState(true);
+  useEffect(()=>{api('driver.php').then(d=>{setDrivers(d);setLoading(false);}).catch(()=>setLoading(false));},[]);
+  if(loading) return <div className="loading"><div className="spinner"/>Loading…</div>;
+  return <div>
+    <div className="adm-title">Drivers</div>
+    <div className="card"><div className="tw"><table>
+      <thead><tr><th>Name</th><th>Phone</th><th>Status</th><th>Last Location</th><th>Updated</th></tr></thead>
+      <tbody>{drivers.map(d=><tr key={d.id}>
+        <td style={{fontWeight:500}}>{d.name}</td>
+        <td style={{color:'var(--mu)'}}>{d.phone||'—'}</td>
+        <td><span style={{fontSize:'.73rem',padding:'.22rem .55rem',borderRadius:5,background:d.available?'rgba(34,197,94,.15)':'rgba(239,68,68,.15)',color:d.available?'var(--gn)':'var(--rd)'}}>{d.available?'Available':'Offline'}</span></td>
+        <td style={{fontSize:'.8rem',color:'var(--mu)'}}>{d.lat?`${parseFloat(d.lat).toFixed(4)}, ${parseFloat(d.lng).toFixed(4)}`:'No data'}</td>
+        <td style={{fontSize:'.78rem',color:'var(--mu)'}}>{d.updated_at?new Date(d.updated_at).toLocaleTimeString():'—'}</td>
+      </tr>)}</tbody>
+    </table></div></div>
+  </div>;
+}
+
+function APromos() {
+  const [promos,setPromos] = useState([]);
+  const [form,setForm] = useState({code:'',discount_type:'percent',discount_value:'',min_order:'0',max_uses:'100'});
+  const [saving,setSaving] = useState(false);
+  const toast = useContext(ToastCtx);
+  const set = k => e => setForm(f=>({...f,[k]:e.target.value}));
+  const load=()=>api('promo.php').then(setPromos).catch(()=>{});
+  useEffect(()=>{load();},[]);
+  const save=async()=>{setSaving(true);try{await api('promo.php',{method:'POST',body:JSON.stringify({...form,discount_value:parseFloat(form.discount_value),min_order:parseFloat(form.min_order),max_uses:parseInt(form.max_uses)})},[]);toast('Promo created!','success');setForm({code:'',discount_type:'percent',discount_value:'',min_order:'0',max_uses:'100'});load();}catch(e){toast(e.message,'error');}setSaving(false);};
+  const del=async id=>{await api(`promo.php?id=${id}`,{method:'DELETE'});toast('Deleted.','info');load();};
+  return <div>
+    <div className="adm-title">Promo Codes</div>
+    <div className="card" style={{marginBottom:'1.4rem'}}><div className="cb">
+      <h3 style={{fontWeight:700,marginBottom:'.9rem'}}>Create Promo Code</h3>
+      <div className="two-col">
+        <div className="fg"><label>Code</label><input className="fc" value={form.code} onChange={set('code')} placeholder="FLASH10" style={{textTransform:'uppercase'}}/></div>
+        <div className="fg"><label>Type</label><select className="fc" value={form.discount_type} onChange={set('discount_type')}><option value="percent">Percentage (%)</option><option value="fixed">Fixed ($)</option></select></div>
+      </div>
+      <div className="two-col">
+        <div className="fg"><label>Value</label><input className="fc" type="number" step="0.01" value={form.discount_value} onChange={set('discount_value')} placeholder="10"/></div>
+        <div className="fg"><label>Min Order ($)</label><input className="fc" type="number" value={form.min_order} onChange={set('min_order')}/></div>
+      </div>
+      <div className="fg"><label>Max Uses</label><input className="fc" type="number" value={form.max_uses} onChange={set('max_uses')}/></div>
+      <button className="btn btn-p btn-sm" onClick={save} disabled={saving}>{saving?'Creating…':'Create Code'}</button>
+    </div></div>
+    <div className="card"><div className="tw"><table>
+      <thead><tr><th>Code</th><th>Type</th><th>Value</th><th>Min</th><th>Used</th><th>Delete</th></tr></thead>
+      <tbody>{promos.map(p=><tr key={p.id}>
+        <td style={{fontWeight:700,color:'var(--or)'}}>{p.code}</td>
+        <td>{p.discount_type}</td>
+        <td>{p.discount_type==='percent'?`${p.discount_value}%`:`$${p.discount_value}`}</td>
+        <td>${p.min_order}</td>
+        <td>{p.used_count}/{p.max_uses}</td>
+        <td><button className="btn btn-r btn-sm" onClick={()=>del(p.id)}>Delete</button></td>
+      </tr>)}</tbody>
+    </table></div></div>
+  </div>;
+}
+
+function AAnns() {
+  const [anns,setAnns] = useState([]);
+  const [form,setForm] = useState({message:'',color:'#E8620A'});
+  const [saving,setSaving] = useState(false);
+  const toast = useContext(ToastCtx);
+  const load=()=>api('announcements.php').then(setAnns).catch(()=>{});
+  useEffect(()=>{load();},[]);
+  const save=async()=>{setSaving(true);try{await api('announcements.php',{method:'POST',body:JSON.stringify(form)},[]);toast('Posted!','success');setForm({message:'',color:'#E8620A'});load();}catch(e){toast(e.message,'error');}setSaving(false);};
+  const del=async id=>{await api(`announcements.php?id=${id}`,{method:'DELETE'});toast('Deleted.','info');load();};
+  return <div>
+    <div className="adm-title">Announcements</div>
+    <div className="card" style={{marginBottom:'1.4rem'}}><div className="cb">
+      <div className="fg"><label>Message</label><textarea className="fc" value={form.message} onChange={e=>setForm(f=>({...f,message:e.target.value}))} placeholder="Free delivery today! Use code FLASH10…"/></div>
+      <div className="fg"><label>Banner Color</label>
+        <div style={{display:'flex',gap:'.5rem',alignItems:'center'}}>
+          <input type="color" value={form.color} onChange={e=>setForm(f=>({...f,color:e.target.value}))} style={{width:40,height:32,borderRadius:6,border:'1px solid var(--br)',cursor:'pointer'}}/>
+          <span style={{fontSize:'.8rem',color:'var(--mu)'}}>Pick a color for the banner</span>
+        </div>
+      </div>
+      <button className="btn btn-p btn-sm" onClick={save} disabled={saving}>{saving?'Posting…':'Post Announcement'}</button>
+    </div></div>
+    <div className="card"><div className="tw"><table>
+      <thead><tr><th>Message</th><th>Color</th><th>Delete</th></tr></thead>
+      <tbody>{anns.map(a=><tr key={a.id}>
+        <td style={{fontSize:'.83rem'}}>{a.message}</td>
+        <td><div style={{width:20,height:20,borderRadius:4,background:a.color}}/></td>
+        <td><button className="btn btn-r btn-sm" onClick={()=>del(a.id)}>Delete</button></td>
+      </tr>)}</tbody>
+    </table></div></div>
+  </div>;
+}
+
+function AUsers() {
+  const [users,setUsers] = useState([]);
+  const [loading,setLoading] = useState(true);
+  const toast = useContext(ToastCtx);
+  const {user:me} = useContext(AuthCtx);
+  const load=()=>{setLoading(true);api('users.php').then(d=>{setUsers(d);setLoading(false);}).catch(()=>setLoading(false));};
+  useEffect(()=>{load();},[]);
+  const del=async id=>{if(!confirm('Delete this user?'))return;try{await api(`users.php?id=${id}`,{method:'DELETE'},[]);toast('Deleted.','info');load();}catch(e){toast(e.message,'error');}};
+  const changeRole=async(id,role)=>{try{await api(`users.php?id=${id}`,{method:'PUT',body:JSON.stringify({role})});toast('Role updated!','success');load();}catch(e){toast(e.message,'error');}};
+  if(loading) return <div className="loading"><div className="spinner"/>Loading…</div>;
+  return <div>
+    <div className="adm-title">All Users ({users.length})</div>
+    <div className="card"><div className="tw"><table>
+      <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Role</th><th>Points</th><th>Joined</th><th>Actions</th></tr></thead>
+      <tbody>{users.map(u=><tr key={u.id}>
+        <td style={{color:'var(--mu)'}}>{u.id}</td>
+        <td style={{fontWeight:500}}>{u.name}</td>
+        <td style={{color:'var(--mu)',fontSize:'.8rem'}}>{u.email}</td>
+        <td>
+          <select className="sel-sm" value={u.role} onChange={e=>changeRole(u.id,e.target.value)} disabled={u.id===me?.id}>
+            <option value="client">Client</option>
+            <option value="driver">Driver</option>
+            <option value="admin">Admin</option>
+          </select>
+        </td>
+        <td style={{color:'var(--or)',fontWeight:600}}>{u.points}</td>
+        <td style={{color:'var(--mu)',fontSize:'.76rem'}}>{new Date(u.created_at).toLocaleDateString()}</td>
+        <td>{u.id!==me?.id&&<button className="btn btn-r btn-sm" onClick={()=>del(u.id)}>Delete</button>}</td>
+      </tr>)}</tbody>
+    </table></div></div>
+  </div>;
+}
+
+// ── MAIN APP ──────────────────────────────────────────────────────
+function App() {
+  const {user,logout} = useContext(AuthCtx);
+  const {count} = useContext(CartCtx);
+  const [page,setPage] = useState('home');
+  const [cartOpen,setCartOpen] = useState(false);
+  const [checkoutOpen,setCheckoutOpen] = useState(false);
+  const [cartData,setCartData] = useState(null);
+  const [ann,setAnn] = useState(null);
+
+  useEffect(()=>{api('announcements.php').then(d=>{if(d&&d.length)setAnn(d[0]);}).catch(()=>{});},[]);
+
+  const nav = p => {
+    if(!user&&['orders','profile','admin','driver'].includes(p)){setPage('auth');return;}
+    setPage(p); setCartOpen(false); window.scrollTo(0,0);
+  };
+
+  if(page==='auth') return <AuthPage onDone={u=>nav(u.role==='admin'?'admin':u.role==='driver'?'driver':'home')}/>;
+
+  const navTop = ann ? 34 : 0;
+
+  return <>
+    {ann&&<div className="ann-bar" style={{background:ann.color+'22',borderBottom:`1px solid ${ann.color}44`,color:ann.color}}>{ann.message}</div>}
+    <nav className="nav" style={{top:navTop}}>
+      <button className="logo" onClick={()=>nav('home')}>Flash<span>Drop</span></button>
+      <div className="nav-links">
+        <button className={`nl ${page==='home'?'act':''}`} onClick={()=>nav('home')}>Home</button>
+        <button className={`nl ${page==='shop'?'act':''}`} onClick={()=>nav('shop')}>Shop</button>
+        {user&&<button className={`nl ${page==='orders'?'act':''}`} onClick={()=>nav('orders')}>My Orders</button>}
+        {user&&<button className={`nl ${page==='profile'?'act':''}`} onClick={()=>nav('profile')}>Profile</button>}
+        {user?.role==='admin'&&<button className="nl adm" onClick={()=>nav('admin')}>Admin ⚡</button>}
+        {user?.role==='driver'&&<button className="nl drv" onClick={()=>nav('driver')}>🛵 Deliveries</button>}
+        {user&&<NotifBell/>}
+        <button className="cart-btn" onClick={()=>setCartOpen(true)}>
+          🛒 Cart {count>0&&<span className="cart-count">{count}</span>}
+        </button>
+        {user
+          ?<><strong style={{fontSize:'.8rem',color:'var(--of)'}}>{user.name.split(' ')[0]}</strong><button className="logout-btn" onClick={logout}>Logout</button></>
+          :<button className="btn btn-p btn-sm" onClick={()=>nav('auth')}>Sign In</button>}
+      </div>
+    </nav>
+
+    <div style={{paddingTop: ann ? navTop+64 : 64}}>
+      {page==='home'   &&<Home onShop={()=>nav('shop')} onAuth={()=>nav('auth')} user={user}/>}
+      {page==='shop'   &&<Shop/>}
+      {page==='orders' &&<Orders/>}
+      {page==='profile'&&<Profile/>}
+      {page==='admin'  &&<AdminDash/>}
+      {page==='driver' &&<DriverDash/>}
+    </div>
+
+    <CartDrawer open={cartOpen} onClose={()=>setCartOpen(false)}
+      onCheckout={data=>{setCartOpen(false);if(!user){nav('auth');return;}setCartData(data);setCheckoutOpen(true);}}/>
+    <CheckoutModal open={checkoutOpen} onClose={()=>setCheckoutOpen(false)}
+      onSuccess={()=>nav('orders')} cartData={cartData}/>
+  </>;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <ToastProvider><AuthProvider><CartProvider><App/></CartProvider></AuthProvider></ToastProvider>
+);
+</script>
+</body>
+</html>

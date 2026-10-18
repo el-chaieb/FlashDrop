@@ -1,0 +1,18 @@
+# Real database credentials - NEVER commit this file.
+# Copy backend/config/db.example.php to db.php and edit it locally.
+backend/config/db.php
+
+# Environment / secrets
+.env
+*.env
+config.local.php
+
+# Editor and OS junk
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs and temp files
+*.log
+*.tmp
