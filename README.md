@@ -3,7 +3,13 @@
 A multi-category delivery web app (food, parcels, groceries, pharmacy) with three roles — **client, driver and admin** — order tracking, promo codes, loyalty points and a live driver map.
 
 > Personal portfolio project, built for fun with **React** (frontend), **PHP** (REST API) and **MySQL**.
+## 📸 Screenshots
 
+![Home page](screenshots/home.png)
+![Login and register](screenshots/login.png)
+![Placing an order](screenshots/order.png)
+![Admin dashboard](screenshots/admin.png)
+![Driver panel](screenshots/driver.png)
 ---
 
 ## ✨ Features
